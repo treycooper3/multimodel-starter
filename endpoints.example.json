@@ -14,12 +14,6 @@
       "name": "laptop-npu",
       "url": "http://192.168.1.50:8000/api/v1",
       "model": "Phi-4-mini-instruct"
-    },
-    {
-      "name": "kimi-cloud-optional",
-      "url": "https://api.moonshot.ai/v1",
-      "model": "SEE_MOONSHOT_DOCS",
-      "api_key_env": "KIMI_API_KEY"
     }
   ]
 }
