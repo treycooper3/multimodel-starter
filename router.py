@@ -33,7 +33,8 @@ THINK_TAGS = re.compile(r"<think>.*?</think>", re.DOTALL)
 # Only http/https, and no redirects (a redirect could forward your API key elsewhere).
 OPENER = urllib.request.OpenerDirector()
 for handler in (urllib.request.HTTPHandler(), urllib.request.HTTPSHandler(),
-                urllib.request.HTTPDefaultErrorHandler(), urllib.request.HTTPErrorProcessor()):
+                urllib.request.HTTPDefaultErrorHandler(), urllib.request.HTTPErrorProcessor(),
+                urllib.request.UnknownHandler()):
     OPENER.add_handler(handler)
 
 
