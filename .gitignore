@@ -1,0 +1,4 @@
+.env
+endpoints.json
+__pycache__/
+.DS_Store
