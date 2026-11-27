@@ -72,7 +72,27 @@ def test_plan_falls_back_on_garbage():
         assert router.plan("whole task", {"name": "orch"}) == ["whole task"]
 
 
+def test_api_key_never_sent_over_http():
+    endpoint = {"name": "x", "url": "http://example.com/v1", "model": "m", "api_key_env": "FAKE_KEY"}
+    with mock.patch.dict("os.environ", {"FAKE_KEY": "secret"}):
+        try:
+            router.chat(endpoint, "hi")
+        except ValueError:
+            return
+    raise AssertionError("key would have been sent over http")
+
+
+def test_file_urls_rejected():
+    try:
+        router.OPENER.open("file:///etc/passwd")
+    except Exception:
+        return
+    raise AssertionError("file:// should not open")
+
+
 if __name__ == "__main__":
     test_full_loop_with_failover()
     test_plan_falls_back_on_garbage()
+    test_api_key_never_sent_over_http()
+    test_file_urls_rejected()
     print("all checks passed")

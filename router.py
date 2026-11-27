@@ -30,6 +30,12 @@ DEFAULT_ENDPOINTS = {
 MAX_SUBTASKS = 8
 THINK_TAGS = re.compile(r"<think>.*?</think>", re.DOTALL)
 
+# Only http/https, and no redirects (a redirect could forward your API key elsewhere).
+OPENER = urllib.request.OpenerDirector()
+for handler in (urllib.request.HTTPHandler(), urllib.request.HTTPSHandler(),
+                urllib.request.HTTPDefaultErrorHandler(), urllib.request.HTTPErrorProcessor()):
+    OPENER.add_handler(handler)
+
 
 def load_endpoints():
     config_file = Path(__file__).with_name("endpoints.json")
@@ -43,6 +49,8 @@ def chat(endpoint, prompt, timeout=300):
     headers = {"Content-Type": "application/json"}
     key_env = endpoint.get("api_key_env")
     if key_env and os.environ.get(key_env):
+        if not endpoint["url"].startswith("https://"):
+            raise ValueError(f"{endpoint['name']}: refusing to send an API key over plain http")
         headers["Authorization"] = f"Bearer {os.environ[key_env]}"
     body = json.dumps({
         "model": endpoint["model"],
@@ -50,7 +58,7 @@ def chat(endpoint, prompt, timeout=300):
     }).encode()
     url = endpoint["url"].rstrip("/") + "/chat/completions"
     request = urllib.request.Request(url, data=body, headers=headers)
-    with urllib.request.urlopen(request, timeout=timeout) as response:
+    with OPENER.open(request, timeout=timeout) as response:
         reply = json.load(response)["choices"][0]["message"]["content"]
     return THINK_TAGS.sub("", reply).strip()
 
@@ -78,7 +86,8 @@ def run_on_workers(subtask, workers, start):
         try:
             return worker["name"], chat(worker, subtask)
         except Exception as error:  # noqa: BLE001 - any failure means try the next worker
-            errors.append(f"{worker['name']}: {error}")
+            # ponytail: only the error type goes into prompts; URLs/IPs stay off a cloud orchestrator
+            errors.append(f"{worker['name']}: {type(error).__name__}")
     return "none", f"[FAILED on all workers: {'; '.join(errors)}]"
 
 
@@ -111,7 +120,7 @@ def ping(endpoints):
     for endpoint in [endpoints["orchestrator"], *endpoints["workers"]]:
         url = endpoint["url"].rstrip("/") + "/models"
         try:
-            urllib.request.urlopen(url, timeout=5).close()
+            OPENER.open(url, timeout=5).close()
             print(f"  UP    {endpoint['name']:<14} {url}")
         except Exception as error:  # noqa: BLE001
             all_up = False
